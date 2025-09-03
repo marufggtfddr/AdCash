@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>অ্যাডক্যাশ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Monetag SDK -->
+    <script src='//libtl.com/sdk.js' data-zone='9808403' data-sdk='show_9808403' async></script>
+    
+    <style>
+        :root {
+            --bg-dark: #121212; --bg-card: #1e1e1e; --primary-text: #ffffff; --secondary-text: #a0a0a0;
+            --accent-color: #ff8c00; --accent-hover: #ffA500; --success-color: #28a745; --error-color: #dc3545; --border-color: #333333;
+        }
+        body { font-family: 'Poppins', sans-serif; background-color: var(--bg-dark); color: var(--primary-text); overscroll-behavior-y: contain; }
+        .main-page, .sub-page { display: none; opacity: 0; animation: fadeIn 0.5s forwards; }
+        .main-page.active, .sub-page.active { display: flex; }
+        #home-page.active, #wallet-page.active, #refer-page.active, #profile-page.active, #notifications-page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes scaleIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        .card-bg { background-color: var(--bg-card); border: 1px solid var(--border-color); transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .card-bg:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2); }
+        .text-accent { color: var(--accent-color); }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 1.25rem; border-radius: 0.5rem; font-weight: 600; transition: all 0.3s ease; }
+        .btn:active { transform: scale(0.98); }
+        .btn-accent { background-color: var(--accent-color); color: var(--bg-card); }
+        .btn-accent:hover { background-color: var(--accent-hover); }
+        .btn-accent:disabled { background-color: #555; cursor: not-allowed; color: #888; }
+        .btn-outline-accent { background-color: transparent; border: 2px solid var(--accent-color); color: var(--accent-color); }
+        .btn-outline-accent:hover { background-color: var(--accent-color); color: var(--bg-card); }
+        .input-field { background-color: #2a2a2a; border: 1px solid var(--border-color); color: var(--primary-text); border-radius: 0.5rem; padding: 0.75rem; transition: border-color 0.3s ease, box-shadow 0.3s ease; }
+        .input-field:focus { outline: none; border-color: var(--accent-color); box-shadow: 0 0 0 2px rgba(255, 140, 0, 0.5); }
+        .bottom-nav { border-top: 1px solid var(--border-color); background: rgba(30, 30, 30, 0.8); backdrop-filter: blur(10px); }
+        .nav-link { color: var(--secondary-text); transition: color 0.3s ease, transform 0.3s ease; }
+        .nav-link:hover { color: var(--primary-text); transform: translateY(-2px); }
+        .nav-link.active { color: var(--accent-color); font-weight: 600; }
+        .notification-dot { position: absolute; top: 0; right: 0; width: 8px; height: 8px; background-color: var(--error-color); border-radius: 50%; display: none; }
+        #loader { background-color: rgba(18, 18, 18, 0.8); backdrop-filter: blur(5px); }
+        .spinner { width: 56px; height: 56px; border-radius: 50%; border: 4px solid var(--border-color); border-top-color: var(--accent-color); animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .btn-spinner { width: 20px; height: 20px; border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; border-top-color: #fff; animation: spin 1s ease-in-out infinite; }
+        #custom-alert { animation: fadeIn 0.3s forwards; }
+        #custom-alert > div { animation: scaleIn 0.3s forwards; }
+        .task-item.claimed { opacity: 0.6; background-color: #2a2a2a; }
+        .task-item.claimed .claim-btn { background-color: #4a4a4a; color: #888; cursor: not-allowed; border: none; }
+    </style>
+</head>
+<body>
+
+<!-- Loader -->
+<div id="loader" class="hidden fixed inset-0 z-50 flex items-center justify-center">
+    <div class="spinner"></div>
+</div>
+
+<!-- Auth Section -->
+<div id="auth-section" class="min-h-screen p-6 flex-col justify-center main-page active">
+    <div class="text-center mb-10"><h1 class="text-5xl font-bold text-accent mb-2">অ্যাডক্যাশ</h1><p class="text-gray-400">লগইন এবং নিবন্ধন করে টাকা উপার্জন করুন</p></div>
+    <div id="auth-container" class="w-full max-w-sm mx-auto">
+        <div id="login-view" class="space-y-4"><input id="login-email" type="email" placeholder="ইমেইল" class="w-full input-field"><input id="login-password" type="password" placeholder="পাসওয়ার্ড" class="w-full input-field"><button id="login-btn" class="w-full btn btn-accent">লগইন করুন</button><p class="text-center text-gray-400">আমার কোনো একাউন্ট নেই? <a href="#" id="show-signup" class="font-semibold text-accent hover:underline">নিবন্ধন করুন</a></p></div>
+        <div id="signup-view" class="hidden space-y-4"><input id="signup-name" type="text" placeholder="পুরো নাম" class="w-full input-field"><input id="signup-email" type="email" placeholder="ইমেইল" class="w-full input-field"><input id="signup-password" type="password" placeholder="পাসওয়ার্ড" class="w-full input-field"><button id="signup-btn" class="w-full btn btn-accent">নিবন্ধন করুন</button><p class="text-center text-gray-400">আগে থেকে আমার একাউন্ট আছে? <a href="#" id="show-login" class="font-semibold text-accent hover:underline">লগইন করুন</a></p></div>
+    </div>
+</div>
+
+<!-- App Container -->
+<div id="app-container" class="min-h-screen flex-col main-page">
+    <header class="flex items-center justify-between p-4 sticky top-0 z-10" style="background: rgba(18, 18, 18, 0.8); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border-color);">
+        <h1 class="text-xl font-bold text-accent">অ্যাডক্যাশ</h1>
+        <div class="flex items-center space-x-4">
+            <div id="notification-bell" class="relative cursor-pointer"><i data-lucide="bell" class="w-6 h-6"></i><div id="notification-dot" class="notification-dot"></div></div>
+            <img id="profile-avatar-icon" src="https://placehold.co/100x100" class="w-8 h-8 rounded-full cursor-pointer border-2 border-transparent hover:border-accent" onclick="navigateTo('profile-page')">
+        </div>
+    </header>
+
+    <main class="flex-grow p-4 space-y-6">
+        <!-- Home Page -->
+        <div id="home-page" class="space-y-6 sub-page">
+            <div class="card-bg p-6 rounded-lg text-center" style="background: linear-gradient(135deg, var(--accent-color), #ffA500);"><p class="text-black/80 text-sm font-medium">আমার কয়েন</p><p class="text-4xl font-bold text-black"><span id="coin-balance">০</span> কয়েন</p><button id="home-withdraw-btn" class="mt-4 bg-white text-black font-semibold px-6 py-2 rounded-lg hover:bg-gray-200 transition-colors">ক্যাশ আউট</button></div>
+            <section>
+                <div class="flex justify-between items-center mb-4"><div><h2 class="text-lg font-semibold">প্রতিদিনের কাজ</h2><p class="text-sm text-gray-400">প্রতিদিনের কাজ সম্পূর্ণ করে টাকা উপার্জন করুন</p></div><p class="text-sm text-gray-400 font-medium">বিজ্ঞাপন বাকি আছে: <span id="ads-left-count" class="font-bold text-accent">...</span></p></div>
+                <div class="space-y-3">
+                    <div class="task-item card-bg p-3 rounded-lg flex items-center justify-between"><div class="flex items-center space-x-4"><div class="w-12 h-12 flex items-center justify-center bg-orange-500/20 rounded-lg"><i data-lucide="film" class="w-6 h-6 text-orange-400"></i></div><div><h3 class="font-bold text-base text-white">বিজ্ঞাপন দেখুন</h3><p class="text-xs text-gray-400">Rewarded Interstitial দেখুন</p></div></div><button data-task-type="watchAd" class="claim-btn btn btn-accent text-sm">পান</button></div>
+                    <div class="task-item card-bg p-3 rounded-lg flex items-center justify-between"><div class="flex items-center space-x-4"><div class="w-12 h-12 flex items-center justify-center bg-blue-500/20 rounded-lg"><i data-lucide="mouse-pointer-click" class="w-6 h-6 text-blue-400"></i></div><div><h3 class="font-bold text-base text-white">ক্লিক করুন</h3><p class="text-xs text-gray-400">Rewarded Pop-up দেখুন</p></div></div><button data-task-type="clickReward" class="claim-btn btn btn-accent text-sm">পান</button></div>
+                    <div class="task-item card-bg p-3 rounded-lg flex items-center justify-between"><div class="flex items-center space-x-4"><div class="w-12 h-12 flex items-center justify-center bg-purple-500/20 rounded-lg"><i data-lucide="gamepad-2" class="w-6 h-6 text-purple-400"></i></div><div><h3 class="font-bold text-base text-white">খেলুন এবং উপার্জন করুন</h3><p class="text-xs text-gray-400">মিনি-অ্যাপ খেলে আয় করুন</p></div></div><button data-task-type="miniApp" class="claim-btn btn btn-accent text-sm">খেলুন</button></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Wallet Page -->
+        <div id="wallet-page" class="space-y-6 sub-page">
+            <h2 class="text-xl font-bold text-center">আমার টাকা</h2>
+            <div class="card-bg p-4 rounded-lg"><h3 class="font-semibold mb-3">উপার্জিত টাকা উত্তোলন করুন</h3><p class="text-sm text-gray-400 mb-1">মোট কয়েন আছে: <span class="font-bold text-accent"><span id="wallet-coin-balance">০</span> কয়েন</span></p><p class="text-sm text-gray-400 mb-2">সর্বনিম্ন উত্তোলন: <span id="min-withdrawal-info" class="font-semibold">...</span></p><p class="text-sm text-gray-400 mb-4 font-semibold" id="coin-value-info">...</p><input id="withdraw-amount" type="number" placeholder="কয়েনের পরিমাণ লিখুন" class="w-full input-field mb-3"><select id="withdraw-method" class="w-full input-field mb-3"></select><div id="payment-details-container" class="mb-3"></div><button id="withdraw-btn" class="w-full btn btn-accent">উত্তোলন করুন</button></div>
+            <div><h3 class="text-lg font-semibold mb-3">উত্তোলনের রেকর্ড</h3><div id="withdrawal-history-list" class="space-y-3"></div></div>
+        </div>
+
+        <!-- Refer Page -->
+        <div id="refer-page" class="space-y-6 sub-page">
+             <h2 class="text-xl font-bold text-center">রেফার করে উপার্জন করুন</h2>
+             <div class="card-bg p-6 rounded-lg text-center"><p class="text-gray-400 mb-2">আপনার রেফার কোড শেয়ার করুন এবং উপার্জন করুন!</p><div class="bg-gray-800 p-3 rounded-lg flex items-center justify-center mb-4"><span id="referral-code" class="text-2xl font-bold tracking-widest text-accent">...</span><button id="copy-code-btn" class="ml-4 p-2 rounded-full hover:bg-gray-700"><i data-lucide="copy" class="w-6 h-6 text-gray-400"></i></button></div><button id="share-btn" class="w-full btn btn-accent"><i data-lucide="share-2"></i>রেফার কোড শেয়ার করুন</button></div>
+             <div class="card-bg p-4 rounded-lg mt-6"><h3 class="font-semibold mb-3 text-center">আপনার কি রেফার কোড আছে?</h3><input id="enter-referral-code" type="text" placeholder="এখানে কোড লিখুন" class="w-full input-field mb-3"><button id="apply-referral-btn" class="w-full btn btn-outline-accent">রিডিম করুন</button></div>
+        </div>
+
+        <!-- Profile Page -->
+        <div id="profile-page" class="space-y-6 sub-page">
+            <h2 class="text-xl font-bold text-center mb-4">প্রোফাইল</h2>
+            <div class="flex flex-col items-center"><img id="profile-avatar-img" src="" class="w-24 h-24 rounded-full mb-4 border-4 border-accent"><h2 id="profile-name" class="text-2xl font-bold">নাম</h2><p id="profile-email" class="text-gray-400">ইমেইল এড্রেস</p></div>
+            <div class="space-y-3 pt-4">
+                <button id="support-btn" class="w-full btn bg-gray-700 hover:bg-gray-600"><i data-lucide="message-square"></i>যোগাযোগ ও সহায়তা</button>
+                <button id="logout-btn" class="w-full btn bg-red-600 hover:bg-red-700"><i data-lucide="log-out"></i>লগ আউট</button>
+            </div>
+        </div>
+        
+        <!-- Notifications Page -->
+        <div id="notifications-page" class="space-y-4 sub-page"><h2 class="text-xl font-bold text-center">মেসেজ</h2><div id="notifications-list" class="space-y-3"></div></div>
+    </main>
+
+    <nav class="bottom-nav sticky bottom-0 grid grid-cols-4 items-center text-center py-2"><a href="#" class="nav-link active" data-page="home-page"><i data-lucide="home" class="mx-auto w-6 h-6"></i><span class="text-xs">হোমপেজ</span></a><a href="#" class="nav-link" data-page="wallet-page"><i data-lucide="wallet" class="mx-auto w-6 h-6"></i><span class="text-xs">উত্তোলন</span></a><a href="#" class="nav-link" data-page="refer-page"><i data-lucide="users" class="mx-auto w-6 h-6"></i><span class="text-xs">রেফার</span></a><a href="#" class="nav-link" data-page="profile-page"><i data-lucide="user-circle" class="mx-auto w-6 h-6"></i><span class="text-xs">প্রোফাইল</span></a></nav>
+</div>
+
+<!-- Custom Alert Modal -->
+<div id="custom-alert" class="hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
+    <div class="card-bg rounded-lg p-6 w-full max-w-sm text-center border-t-4 border-accent"><p id="alert-message" class="mb-6"></p><button id="alert-ok-btn" class="btn btn-accent px-8 py-2">ঠিক আছে</button></div>
+</div>
+
+<script type="module">
+    const firebaseConfig = {
+      apiKey: "AIzaSyCSuuFllI1sEJMpgRDpBeiOVY40H63KmAY",
+      authDomain: "adcash-63dbd.firebaseapp.com",
+      databaseURL: "https://adcash-63dbd-default-rtdb.firebaseio.com",
+      projectId: "adcash-63dbd",
+      storageBucket: "adcash-63dbd.firebasestorage.app",
+      messagingSenderId: "16790871386",
+      appId: "1:16790871386:web:05c80226b65fa6225ae763",
+      measurementId: "G-V48N068D3T"
+    };
+    
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, addDoc, serverTimestamp, query, where, getDocs, orderBy, limit } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+    let userData = null;
+    let appConfig = {};
+
+    const loader = document.getElementById('loader');
+    
+    // --- Main Logic ---
+    window.onload = () => {
+        lucide.createIcons();
+        setupEventListeners();
+        loader.style.display = 'flex';
+        onAuthStateChanged(auth, handleAuthStateChange);
+    };
+
+    async function handleAuthStateChange(user) {
+        if (user) {
+            currentUser = user;
+            await fetchAppConfig();
+            await fetchUserData();
+            if (userData.isBlocked) {
+                showAlert("আপনার অ্যাকাউন্ট ব্লক করা হয়েছে।");
+                await signOut(auth);
+                return;
+            }
+            await updateLastSeen();
+            await checkNewNotifications();
+            updateUI();
+            showMainPage('app-container');
+            navigateTo('home-page');
+        } else {
+            currentUser = null; userData = null;
+            showMainPage('auth-section');
+        }
+        loader.style.display = 'none';
+    }
+
+    // --- Data Fetching ---
+    async function fetchUserData() {
+        if (!currentUser) return;
+        const userRef = doc(db, "users", currentUser.uid);
+        const userSnap = await getDoc(userRef);
+        if (userSnap.exists()) {
+            userData = userSnap.data();
+        } else { // Create a new user profile
+            const ownReferralCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+            const defaultUserData = {
+                uid: currentUser.uid, name: currentUser.displayName || currentUser.email.split('@')[0], email: currentUser.email,
+                balance: 0, referralCode: ownReferralCode, referredBy: null, lastNotificationCheck: new Date(),
+                createdAt: serverTimestamp(), dailyAdCount: 0, lastAdWatchDate: new Date().toISOString().split('T')[0], isBlocked: false
+            };
+            await setDoc(userRef, defaultUserData);
+            userData = defaultUserData;
+            await applyReferralBonus(null, false, true); // Give signup bonus
+        }
+    }
+
+    async function fetchAppConfig() {
+        const configSnap = await getDoc(doc(db, "config", "main"));
+        appConfig = configSnap.exists() ? configSnap.data() : {};
+    }
+    
+    // --- UI Updates ---
+    function updateUI() {
+        if (!userData) return;
+        const balance = userData.balance || 0;
+        const name = userData.name || 'কোনো নাম নেই';
+        const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1e1e1e&color=ff8c00&size=128`;
+        
+        document.getElementById('coin-balance').textContent = balance;
+        document.getElementById('wallet-coin-balance').textContent = balance;
+        document.getElementById('profile-name').textContent = name;
+        document.getElementById('profile-email').textContent = userData.email;
+        document.getElementById('profile-avatar-icon').src = avatarUrl;
+        document.getElementById('profile-avatar-img').src = avatarUrl;
+        document.getElementById('referral-code').textContent = userData.referralCode || '...';
+        document.getElementById('min-withdrawal-info').textContent = `${appConfig.minWithdrawal || 0} কয়েন`;
+        document.getElementById('coin-value-info').textContent = `${appConfig.coinValueCoins || 0} কয়েন = ৳${appConfig.coinValueTaka || 0}`;
+        
+        const withdrawMethodSelect = document.getElementById('withdraw-method');
+        withdrawMethodSelect.innerHTML = '';
+        (appConfig.paymentMethods || []).forEach(method => {
+            const option = document.createElement('option');
+            option.value = method; option.textContent = method;
+            withdrawMethodSelect.appendChild(option);
+        });
+        
+        updateDynamicPaymentFields();
+        updateAdsLeftCount();
+    }
+    
+    function updateTasksUI(limitReached) {
+        document.querySelectorAll('.claim-btn').forEach(button => {
+            button.disabled = limitReached;
+            button.parentElement.classList.toggle('claimed', limitReached);
+        });
+    }
+
+    function updateAdsLeftCount() {
+        const today = new Date().toISOString().split('T')[0];
+        if (userData.lastAdWatchDate !== today) userData.dailyAdCount = 0;
+        
+        const dailyLimit = appConfig.dailyAdLimit || 10;
+        const adsLeft = Math.max(0, dailyLimit - userData.dailyAdCount);
+        document.getElementById('ads-left-count').textContent = adsLeft;
+        updateTasksUI(adsLeft === 0);
+    }
+    
+    function updateDynamicPaymentFields() {
+        const selectedMethod = document.getElementById('withdraw-method').value.toLowerCase();
+        let placeholder = "বিবরণ লিখুন";
+        if (selectedMethod.includes('বিকাশ')) placeholder = "আপনার বিকাশ নম্বর লিখুন";
+        else if (selectedMethod.includes('নগদ')) placeholder = "আপনার নগদ নম্বর লিখুন";
+        else if (selectedMethod.includes('রকেট')) placeholder = "আপনার রকেট নম্বর লিখুন";
+        document.getElementById('payment-details-container').innerHTML = `<input id="payment-detail-input" type="text" placeholder="${placeholder}" class="w-full input-field">`;
+    }
+    
+    // --- Navigation ---
+    function showMainPage(pageId) { document.querySelectorAll('.main-page').forEach(p => p.classList.remove('active')); document.getElementById(pageId).classList.add('active'); }
+    function navigateTo(pageId) {
+        document.querySelectorAll('.sub-page').forEach(p => p.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+        document.querySelectorAll('.nav-link').forEach(link => { link.classList.toggle('active', link.dataset.page === pageId); });
+        if (pageId === 'wallet-page') loadWithdrawalHistory();
+        if (pageId === 'notifications-page') loadNotifications();
+    }
+    window.navigateTo = navigateTo;
+
+    // --- Event Listeners ---
+    function setupEventListeners() {
+        document.getElementById('show-signup').addEventListener('click', (e) => { e.preventDefault(); document.getElementById('login-view').classList.add('hidden'); document.getElementById('signup-view').classList.remove('hidden'); });
+        document.getElementById('show-login').addEventListener('click', (e) => { e.preventDefault(); document.getElementById('signup-view').classList.add('hidden'); document.getElementById('login-view').classList.remove('hidden'); });
+        
+        document.getElementById('signup-btn').addEventListener('click', withLoading(document.getElementById('signup-btn'), handleSignup));
+        document.getElementById('login-btn').addEventListener('click', withLoading(document.getElementById('login-btn'), handleLogin));
+        document.getElementById('logout-btn').addEventListener('click', handleLogout);
+        document.getElementById('support-btn').addEventListener('click', () => { if(appConfig.supportLink) window.open(appConfig.supportLink, '_blank'); else showAlert("সাপোর্ট লিঙ্ক উপলব্ধ নেই।"); });
+        
+        document.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', (e) => { e.preventDefault(); navigateTo(link.dataset.page); }));
+        document.getElementById('notification-bell').addEventListener('click', () => navigateTo('notifications-page'));
+        document.getElementById('copy-code-btn').addEventListener('click', copyReferralCode);
+        document.getElementById('share-btn').addEventListener('click', shareReferralCode);
+        document.getElementById('withdraw-btn').addEventListener('click', withLoading(document.getElementById('withdraw-btn'), handleWithdrawal));
+        document.getElementById('home-withdraw-btn').addEventListener('click', () => navigateTo('wallet-page'));
+        document.getElementById('apply-referral-btn').addEventListener('click', withLoading(document.getElementById('apply-referral-btn'), handleApplyReferralCode));
+        document.getElementById('withdraw-method').addEventListener('change', updateDynamicPaymentFields);
+        document.querySelectorAll('.claim-btn').forEach(btn => btn.addEventListener('click', () => claimReward(btn.dataset.taskType)));
+    }
+
+    // --- Core Actions ---
+    async function handleSignup() {
+        const name = document.getElementById('signup-name').value.trim();
+        const email = document.getElementById('signup-email').value.trim();
+        const password = document.getElementById('signup-password').value;
+        if (!name || !email || password.length < 6) {
+            showAlert("অনুগ্রহ করে সমস্ত ঘর সঠিকভাবে পূরণ করুন (পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে)।");
+            return; // Stop execution
+        }
+        try {
+            await createUserWithEmailAndPassword(auth, email, password);
+        } catch (error) { 
+            showAlert(error.message.replace('Firebase: ', '')); 
+            throw error; // Let withLoading handle the button state
+        }
+    }
+
+    async function handleLogin() {
+        const email = document.getElementById('login-email').value;
+        const password = document.getElementById('login-password').value;
+        if (!email || !password) {
+            showAlert("অনুগ্রহ করে ইমেইল এবং পাসওয়ার্ড লিখুন।");
+            return; // Stop execution
+        }
+        try {
+            await signInWithEmailAndPassword(auth, email, password);
+        } catch (error) { 
+            showAlert(error.message.replace('Firebase: ', '')); 
+            throw error; // Let withLoading handle the button state
+        }
+    }
+
+    async function handleLogout() { await signOut(auth); }
+
+    async function handleWithdrawal() {
+        const amount = parseInt(document.getElementById('withdraw-amount').value);
+        const method = document.getElementById('withdraw-method').value;
+        const paymentDetail = document.getElementById('payment-detail-input').value.trim();
+        const minWithdrawal = appConfig.minWithdrawal || 0;
+
+        if (isNaN(amount) || amount <= 0) { showAlert("অনুগ্রহ করে সঠিক পরিমাণ লিখুন।"); return; }
+        if (amount < minWithdrawal) { showAlert(`সর্বনিম্ন ${minWithdrawal} কয়েন উত্তোলন করা যাবে।`); return; }
+        if (amount > userData.balance) { showAlert("অপর্যাপ্ত ব্যালেন্স।"); return; }
+        if (!paymentDetail) { showAlert("অনুগ্রহ করে পেমেন্টের বিবরণ লিখুন।"); return; }
+
+        try {
+            await updateBalance(-amount);
+            await addDoc(collection(db, "withdrawals"), {
+                userId: currentUser.uid, userName: userData.name, userEmail: userData.email,
+                amount: amount, method: method, paymentDetail: paymentDetail, status: "pending", requestedAt: serverTimestamp()
+            });
+            showAlert("উত্তোলনের অনুরোধ সফলভাবে জমা দেওয়া হয়েছে!");
+            document.getElementById('withdraw-amount').value = '';
+            document.getElementById('payment-detail-input').value = '';
+            loadWithdrawalHistory();
+        } catch (error) {
+            showAlert("ব্যর্থ হয়েছে: " + error.message);
+            await updateBalance(amount); // Refund on error
+            throw error; // Let withLoading handle the button state
+        }
+    }
+
+    async function claimReward(taskType) {
+        const today = new Date().toISOString().split('T')[0];
+        const userRef = doc(db, "users", currentUser.uid);
+
+        if (userData.lastAdWatchDate !== today) {
+            await updateDoc(userRef, { dailyAdCount: 0, lastAdWatchDate: today });
+            userData.dailyAdCount = 0; userData.lastAdWatchDate = today;
+        }
+        if (userData.dailyAdCount >= (appConfig.dailyAdLimit || 10)) {
+            return showAlert("আপনি আপনার আজকের বিজ্ঞাপন দেখার সীমা অতিক্রম করেছেন।");
+        }
+
+        loader.style.display = 'flex';
+        try {
+            if (typeof show_9808403 !== 'function') {
+                throw new Error("Ad SDK is not loaded or blocked.");
+            }
+
+            let adPromise;
+            switch(taskType) {
+                case 'watchAd': adPromise = show_9808403(); break;
+                case 'clickReward': adPromise = show_9808403('pop'); break;
+                case 'miniApp': adPromise = show_9808403(); break;
+                default: throw new Error("Unknown task type for ad.");
+            }
+            
+            await adPromise;
+
+            const newCount = userData.dailyAdCount + 1;
+            await updateDoc(userRef, { dailyAdCount: newCount });
+            userData.dailyAdCount = newCount;
+            
+            let rewardAmount = 0;
+            if (taskType === 'watchAd') rewardAmount = appConfig.taskRewardAd || 0;
+            else if (taskType === 'clickReward') rewardAmount = appConfig.taskRewardClick || 0;
+            else if (taskType === 'miniApp') rewardAmount = appConfig.taskRewardMiniApp || 0;
+            
+            if (rewardAmount > 0) {
+                await updateBalance(rewardAmount);
+                showAlert(`অভিনন্দন! আপনি ${rewardAmount} কয়েন জিতেছেন।`);
+            }
+            updateAdsLeftCount();
+
+        } catch(e) {
+            console.error("Ad or Reward Error:", e);
+            showAlert('বিজ্ঞাপন দেখানো যায়নি। অনুগ্রহ করে অ্যাড-ব্লকার বন্ধ করে আবার চেষ্টা করুন।');
+        } finally {
+            loader.style.display = 'none';
+        }
+    }
+
+    // --- Referral Logic ---
+    async function handleApplyReferralCode() {
+        if (userData.referredBy) { showAlert("আপনি ইতিমধ্যে একটি রেফারেল কোড ব্যবহার করেছেন।"); return; }
+        const code = document.getElementById('enter-referral-code').value.trim().toUpperCase();
+        if (!code) { showAlert("অনুগ্রহ করে একটি কোড লিখুন।"); return; }
+        if (code === userData.referralCode) { showAlert("আপনি নিজের কোড ব্যবহার করতে পারবেন না।"); return; }
+        
+        await applyReferralBonus(code, true, false);
+        document.getElementById('enter-referral-code').value = '';
+    }
+
+    async function applyReferralBonus(referrerCode, isManualApply, isSignupBonus) {
+        const bonusNewUser = appConfig.referralBonusNewUser || 0;
+        const bonusReferrer = appConfig.referralBonusReferrer || 0;
+        
+        if (isSignupBonus) {
+            if (bonusNewUser > 0) {
+                await updateBalance(bonusNewUser);
+                showAlert(`স্বাগতম! আপনি ${bonusNewUser} বোনাস কয়েন পেয়েছেন।`);
+            }
+            return;
+        }
+        
+        const usersRef = collection(db, "users");
+        const q = query(usersRef, where("referralCode", "==", referrerCode));
+        
+        try {
+            const querySnapshot = await getDocs(q);
+            if (querySnapshot.empty) {
+                if (isManualApply) showAlert("অবৈধ রেফারেল কোড।");
+                return; // Stop execution, don't throw error
+            }
+            
+            const referrerDoc = querySnapshot.docs[0];
+            const referrerRef = doc(db, "users", referrerDoc.id);
+            const referrerData = referrerDoc.data();
+            
+            if (bonusReferrer > 0) {
+                await updateDoc(referrerRef, { balance: (referrerData.balance || 0) + bonusReferrer });
+            }
+            
+            await updateDoc(doc(db, "users", currentUser.uid), { referredBy: referrerCode });
+            userData.referredBy = referrerCode;
+
+            if (bonusNewUser > 0) {
+                await updateBalance(bonusNewUser);
+                if (isManualApply) showAlert(`কোড সফল! আপনি ${bonusNewUser} কয়েন পেয়েছেন।`);
+            }
+        } catch (error) {
+            console.error("Error applying referral bonus:", error);
+            if (isManualApply) showAlert("কোড প্রয়োগ করতে একটি সমস্যা হয়েছে।");
+            throw error; // Let withLoading handle UI
+        }
+    }
+
+    // --- Notifications & History ---
+    async function checkNewNotifications() {
+        try {
+            const lastCheck = userData.lastNotificationCheck?.toDate() || new Date(0);
+            const q = query(collection(db, "notifications"), where("createdAt", ">", lastCheck), limit(1));
+            const snapshot = await getDocs(q);
+            document.getElementById('notification-dot').style.display = snapshot.empty ? 'none' : 'block';
+        } catch (error) {
+            console.error("Error checking new notifications:", error);
+        }
+    }
+
+    async function loadNotifications() {
+        const listEl = document.getElementById('notifications-list');
+        listEl.innerHTML = '<p class="text-gray-400">লোড হচ্ছে...</p>';
+        document.getElementById('notification-dot').style.display = 'none';
+        
+        try {
+            const q = query(collection(db, "notifications"), orderBy("createdAt", "desc"));
+            const snapshot = await getDocs(q);
+            if (snapshot.empty) { listEl.innerHTML = '<p class="text-gray-400 text-center">এই মুহূর্তে কোনো মেসেজ নেই।</p>'; return; }
+            
+            listEl.innerHTML = '';
+            snapshot.forEach(docSnap => {
+                const msg = docSnap.data();
+                const date = msg.createdAt ? msg.createdAt.toDate().toLocaleDateString() : 'N/A';
+                listEl.innerHTML += `<div class="card-bg p-4 rounded-lg"><div class="flex justify-between items-center mb-1"><h3 class="font-bold">${msg.title}</h3><p class="text-xs text-gray-400">${date}</p></div><p class="text-sm text-gray-300">${msg.message}</p></div>`;
+            });
+            await updateDoc(doc(db, "users", currentUser.uid), { lastNotificationCheck: serverTimestamp() });
+        } catch (error) {
+            console.error("Error loading notifications:", error);
+            listEl.innerHTML = `<p class="text-red-400 text-center">নোটিফিকেশন লোড করা যায়নি।</p>`;
+        }
+    }
+
+    async function loadWithdrawalHistory() {
+        const historyList = document.getElementById('withdrawal-history-list');
+        historyList.innerHTML = '<p class="text-gray-400">লোড হচ্ছে...</p>';
+        try {
+            const q = query(collection(db, "withdrawals"), where("userId", "==", currentUser.uid), orderBy("requestedAt", "desc"));
+            const snapshot = await getDocs(q);
+            if (snapshot.empty) {
+                historyList.innerHTML = '<p class="text-gray-400 text-center">আপনি এখনও কোনো টাকা উত্তোলন করেননি।</p>';
+                return;
+            }
+            
+            historyList.innerHTML = '';
+            snapshot.forEach(docSnap => {
+                const r = docSnap.data();
+                const statusColors = { pending: 'yellow', approved: 'green', rejected: 'red' };
+                const statusText = { pending: 'অপেক্ষারত', approved: 'অনুমোদিত', rejected: 'বাতিল' };
+                const color = statusColors[r.status] || 'gray';
+                const text = statusText[r.status] || r.status;
+                const date = r.requestedAt ? r.requestedAt.toDate().toLocaleString('bn-BD') : 'N/A'; // Using Bengali locale for date
+                historyList.innerHTML += `<div class="card-bg p-3 rounded-lg flex items-center justify-between"><div><p class="font-semibold">${r.amount} কয়েন - ${r.method}</p><p class="text-xs text-gray-400">${date}</p></div><span class="text-xs font-bold py-1 px-2.5 rounded-full bg-${color}-500/20 text-${color}-400 capitalize">${text}</span></div>`;
+            });
+        } catch (error) {
+            console.error("Error loading withdrawal history:", error);
+            historyList.innerHTML = `<p class="text-red-400 text-center">উত্তোলনের রেকর্ড আনতে সমস্যা হয়েছে।</p>`;
+        }
+    }
+
+    // --- Helper Functions ---
+    async function updateBalance(amount) {
+        if (!currentUser) return;
+        const newBalance = (userData.balance || 0) + amount;
+        await updateDoc(doc(db, "users", currentUser.uid), { balance: newBalance });
+        userData.balance = newBalance;
+        updateUI();
+    }
+    
+    async function updateLastSeen() { 
+        try {
+            await updateDoc(doc(db, "users", currentUser.uid), { lastSeen: serverTimestamp() });
+        } catch (error) {
+            console.error("Failed to update last seen status:", error);
+        }
+    }
+    
+    // FIX for Copy Referral Code
+    function copyReferralCode() {
+        const textToCopy = document.getElementById('referral-code').textContent;
+        if (!textToCopy || textToCopy === '...') {
+            showAlert("কোড এখনও লোড হয়নি।");
+            return;
+        }
+
+        // Modern method (preferred)
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                showAlert("রেফার কোড কপি হয়েছে!");
+            }).catch(err => {
+                showAlert("স্বয়ংক্রিয়ভাবে কপি করা যায়নি।");
+                console.error('Clipboard API failed:', err);
+            });
+        } else {
+            // Fallback for older browsers
+            try {
+                const textArea = document.createElement("textarea");
+                textArea.value = textToCopy;
+                textArea.style.position = "fixed"; // Avoid scrolling to bottom
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                document.execCommand('copy');
+                showAlert("রেফার কোড কপি হয়েছে!");
+                document.body.removeChild(textArea);
+            } catch (err) {
+                showAlert("আপনার ব্রাউজার এই ফিচারটি সাপোর্ট করে না।");
+                console.error('Fallback copy failed:', err);
+            }
+        }
+    }
+    
+    function shareReferralCode() {
+        const text = `অ্যাডক্যাশে যোগ দিন এবং উপার্জন করুন! আমার রেফার কোড ব্যবহার করে বোনাস পান: ${userData.referralCode}`;
+        if (navigator.share) {
+            navigator.share({ title: 'অ্যাডক্যাশে যোগ দিন!', text: text, url: window.location.href })
+            .catch((error) => console.log("শেয়ার করতে সমস্যা:", error));
+        } else {
+            copyReferralCode();
+            showAlert("শেয়ার বৈশিষ্ট্য উপলব্ধ নয়। রেফার কোড ক্লিপবোর্ডে কপি করা হয়েছে!");
+        }
+    }
+
+    function showAlert(message) {
+        document.getElementById('alert-message').textContent = message;
+        const alertEl = document.getElementById('custom-alert');
+        alertEl.classList.remove('hidden');
+        document.getElementById('alert-ok-btn').onclick = () => alertEl.classList.add('hidden');
+    }
+
+    function withLoading(button, asyncFunc) {
+        return async function(...args) {
+            if (button.disabled) return; // Prevent double clicks
+            button.disabled = true;
+            const originalContent = button.innerHTML;
+            button.innerHTML = `<div class="btn-spinner"></div>`;
+            try {
+                await asyncFunc(...args);
+            } catch (error) {
+                // The error is already shown to the user via showAlert inside the functions.
+                // This catch block is here to ensure the button state is reset even if an error is thrown.
+                console.error("Operation failed:", error);
+            } finally {
+                button.disabled = false;
+                button.innerHTML = originalContent;
+            }
+        };
+    }
+</script>
+</body>
+</html>
